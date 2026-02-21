@@ -1,0 +1,531 @@
+-- XÓA UI CŨ
+pcall(function()
+    if game.CoreGui:FindFirstChild("WindUI") then
+        game.CoreGui.WindUI:Destroy()
+    end
+end)
+
+-- LOAD THƯ VIỆN UI
+local WindUI = loadstring(game:HttpGet("https://raw.githubusercontent.com/teoscrvn/T-ng-h-p-/main/Script%20test%20(1).txt"))()
+if not WindUI then return end
+
+-- CẤU HÌNH MẶC ĐỊNH
+_G.AutoFarm = false
+_G.OrbitHeight = 11
+_G.FlySpeed = 350
+local FarmMode = "Farm Level"
+local AttackMode = "Melee"
+
+-- Tọa độ cố định
+local HauntedPos = Vector3.new(-9515, 164, 5786)
+local CakeIslandPos = Vector3.new(-1911, 37, -12111)
+
+-- TẠO CỬA SỔ
+local Window = WindUI:CreateWindow({
+    Title = "Master Hud - Multi Farm",
+    Size = UDim2.fromOffset(580, 340),
+    Theme = "Dark",
+    Transparent = true
+})
+
+Window:EditOpenButton({
+    Title = "Click Here To Open",
+    Icon = "monitor",
+    CornerRadius = UDim.new(0,16),
+    StrokeThickness = 2,
+    Color = ColorSequence.new(Color3.fromHex("FF0F7B"), Color3.fromHex("F89B29")),
+    Draggable = true,
+})
+
+-- TẤT CẢ CÁC TAB
+local Tabs = {
+    AutoFarm = Window:Tab({ Title = " Auto Farm", Icon = "skull" }),
+    AutoFishing = Window:Tab({ Title = " Auto Fishing", Icon = "fish" }),
+    QuestItems = Window:Tab({ Title = " Quests & Items", Icon = "briefcase" }),
+    VolcanoDojo = Window:Tab({ Title = " Volcano Dojo", Icon = "flame" }),
+    SeaEvents = Window:Tab({ Title = " Sea Events", Icon = "waves" }),
+    RaceV4 = Window:Tab({ Title = " Race V4 Upgrade", Icon = "user" }),
+    RaidFruit = Window:Tab({ Title = " Raid & Devil Fruits", Icon = "zap" }),
+    Teleport = Window:Tab({ Title = " Teleport", Icon = "compass" }),
+    PVP = Window:Tab({ Title = " PVP & Players", Icon = "swords" }),
+    Shop = Window:Tab({ Title = " Shop", Icon = "shopping-cart" }),
+    Settings = Window:Tab({ Title = " Settings", Icon = "settings" })
+}
+Tabs.AutoFarm:Section({ Title = "Setting Farm" })
+Tabs.AutoFarm:Dropdown({
+    Title = "Combat Style",
+    Values = {"Melee","Sword","Fruit","Gun"},
+    Default = "Melee",
+    Callback = function(v) AttackMode = v end
+})
+
+Tabs.AutoFarm:Dropdown({
+    Title = "Farm Mode",
+    Values = {"Farm Level","Farm Bones","Farm Katakuri"},
+    Default = "Farm Level",
+    Callback = function(v) FarmMode = v end
+})
+
+Tabs.AutoFarm:Toggle({
+    Title = "Auto Farm",
+    Default = false,
+    Callback = function(v) _G.AutoFarm = v end
+})
+
+--[[ 
+    ANDÈPZAI HUB - FULL LEVEL DATA + SMOOTH FLY + BRING MOB
+]]
+
+-- SERVICES
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Workspace = game:GetService("Workspace")
+local TweenService = game:GetService("TweenService")
+local VirtualUser = game:GetService("VirtualUser")
+local RunService = game:GetService("RunService")
+
+local plr = Players.LocalPlayer
+
+-- SETTINGS
+_G.AutoFarm = true
+_G.FlySpeed = 250 
+_G.OrbitHeight = 8 
+_G.Fast_Delay = 0.01
+
+---------------------------------------
+-- HỆ THỐNG DI CHUYỂN MƯỢT (TWEEN)
+---------------------------------------
+
+local function SmoothFly(targetCFrame)
+    local char = plr.Character or plr.CharacterAdded:Wait()
+    local hrp = char:WaitForChild("HumanoidRootPart")
+    local distance = (hrp.Position - targetCFrame.p).Magnitude
+    local duration = distance / _G.FlySpeed
+    local tween = TweenService:Create(hrp, TweenInfo.new(duration, Enum.EasingStyle.Linear), {CFrame = targetCFrame})
+    tween:Play()
+    return tween
+end
+
+RunService.Stepped:Connect(function()
+    if _G.AutoFarm and plr.Character then
+        for _, v in pairs(plr.Character:GetDescendants()) do
+            if v:IsA("BasePart") then v.CanCollide = false end
+        end
+    end
+end)
+
+---------------------------------------
+-- HỆ THỐNG GOM QUÁI (BRING MOB)
+---------------------------------------
+
+local function BringMob(targetName, farmPos)
+    for _, v in pairs(Workspace.Enemies:GetChildren()) do
+        if v.Name == targetName and v:FindFirstChild("HumanoidRootPart") then
+            v.HumanoidRootPart.CanCollide = false
+            v.HumanoidRootPart.CFrame = farmPos
+            v.HumanoidRootPart.Size = Vector3.new(60, 60, 60)
+            if not v.HumanoidRootPart:FindFirstChild("BodyVelocity") then
+                local bv = Instance.new("BodyVelocity", v.HumanoidRootPart)
+                bv.MaxForce = Vector3.new(1,1,1) * math.huge
+                bv.Velocity = Vector3.new(0,0,0)
+            end
+        end
+    end
+end
+
+---------------------------------------
+-- FULL DATA FARM LEVEL (RESTORED)
+---------------------------------------
+
+local function GetTarget()
+    local lvl = plr.Data.Level.Value
+    local SeaId = game.PlaceId
+
+    -- SEA 3
+    if SeaId == 15447171330 then
+        if lvl >= 2575 then return "TikiQuest3", 2, "Skull Slayer", Vector3.new(-16665, 104, 1579)
+        elseif lvl >= 2550 then return "TikiQuest3", 1, "Serpent Hunter", Vector3.new(-16665, 104, 1579)
+        elseif lvl >= 2525 then return "TikiQuest2", 2, "Isle Champion", Vector3.new(-16541, 54, 1051)
+        elseif lvl >= 2500 then return "TikiQuest2", 1, "Sun-kissed Warrior", Vector3.new(-16541, 54, 1051)
+        elseif lvl >= 2475 then return "TikiQuest1", 2, "Island Boy", Vector3.new(-16549, 55, -179)
+        elseif lvl >= 2450 then return "TikiQuest1", 1, "Isle Outlaw", Vector3.new(-16549, 55, -179)
+        elseif lvl >= 2425 then return "CandyQuest1", 2, "Snow Demon", Vector3.new(-1149, 13, -14445)
+        elseif lvl >= 2400 then return "CandyQuest1", 1, "Candy Pirate", Vector3.new(-1149, 13, -14445)
+        elseif lvl >= 2375 then return "ChocQuest2", 2, "Candy Rebel", Vector3.new(151, 23, -12774)
+        elseif lvl >= 2350 then return "ChocQuest2", 1, "Sweet Thief", Vector3.new(151, 23, -12774)
+        elseif lvl >= 2325 then return "ChocQuest1", 2, "Chocolate Bar Battler", Vector3.new(231, 23, -12200)
+        elseif lvl >= 2300 then return "ChocQuest1", 1, "Cocoa Warrior", Vector3.new(231, 23, -12200)
+        elseif lvl >= 2275 then return "CakeQuest2", 2, "Head Baker", Vector3.new(-1928, 37, -12840)
+        elseif lvl >= 2250 then return "CakeQuest2", 1, "Baking Staff", Vector3.new(-1928, 37, -12840)
+        elseif lvl >= 2225 then return "CakeQuest1", 2, "Cake Guard", Vector3.new(-2022, 36, -12030)
+        elseif lvl >= 2200 then return "CakeQuest1", 1, "Cookie Crafter", Vector3.new(-2022, 36, -12030)
+        elseif lvl >= 2150 then return "IceCreamIslandQuest", 2, "Ice Cream Commander", Vector3.new(-819, 64, -10967)
+        elseif lvl >= 2125 then return "IceCreamIslandQuest", 1, "Ice Cream Chef", Vector3.new(-819, 64, -10967)
+        elseif lvl >= 2100 then return "NutsIslandQuest", 2, "Peanut President", Vector3.new(-2105, 37, -10195)
+        elseif lvl >= 2075 then return "NutsIslandQuest", 1, "Peanut Scout", Vector3.new(-2105, 37, -10195)
+        elseif lvl >= 2050 then return "HauntedQuest2", 2, "Posessed Mummy", Vector3.new(-9516, 178, 6078)
+        elseif lvl >= 2025 then return "HauntedQuest2", 1, "Demonic Soul", Vector3.new(-9516, 178, 6078)
+        elseif lvl >= 2000 then return "HauntedQuest1", 2, "Living Zombie", Vector3.new(-9480, 142, 5566)
+        elseif lvl >= 1975 then return "HauntedQuest1", 1, "Reborn Skeleton", Vector3.new(-9480, 142, 5566)
+        elseif lvl >= 1925 then return "DeepForestIsland2", 2, "Musketeer Pirate", Vector3.new(-12682, 390, -9902)
+        elseif lvl >= 1900 then return "DeepForestIsland2", 1, "Jungle Pirate", Vector3.new(-12682, 390, -9902)
+        elseif lvl >= 1850 then return "DeepForestIsland", 2, "Mythological Pirate", Vector3.new(-13232, 332, -7626)
+        elseif lvl >= 1825 then return "DeepForestIsland", 1, "Forest Pirate", Vector3.new(-13232, 332, -7626)
+        elseif lvl >= 1800 then return "DeepForestIsland3", 2, "Fishman Captain", Vector3.new(-10583, 331, -8759)
+        elseif lvl >= 1775 then return "DeepForestIsland3", 1, "Fishman Raider", Vector3.new(-10582, 331, -8757)
+        elseif lvl >= 1725 then return "MarineTreeIsland", 2, "Marine Rear Admiral", Vector3.new(2179, 28, -6740)
+        elseif lvl >= 1700 then return "MarineTreeIsland", 1, "Marine Commodore", Vector3.new(2179, 28, -6740)
+        elseif lvl >= 1650 then return "VenomCrewQuest", 2, "Venomous Assailant", Vector3.new(5446, 601, 749)
+        elseif lvl >= 1625 then return "VenomCrewQuest", 1, "Hydra Enforcer", Vector3.new(5446, 601, 749)
+        elseif lvl >= 1600 then return "DragonCrewQuest", 2, "Dragon Crew Archer", Vector3.new(6735, 126, -711)
+        elseif lvl >= 1575 then return "DragonCrewQuest", 1, "Dragon Crew Warrior", Vector3.new(6735, 126, -711)
+        elseif lvl >= 1525 then return "PiratePortQuest", 2, "Pistol Billionaire", Vector3.new(-450, 107, 5950)
+        else return "PiratePortQuest", 1, "Pirate Millionaire", Vector3.new(-450, 107, 5950) end
+
+    -- SEA 2
+    elseif SeaId == 4442272183 then
+        if lvl < 725 then return "Area1Quest", 1, "Raider", Vector3.new(-427, 72, 1835)
+        elseif lvl < 775 then return "Area1Quest", 2, "Mercenary", Vector3.new(-427, 72, 1835)
+        elseif lvl < 800 then return "Area2Quest", 1, "Swan Pirate", Vector3.new(635, 73, 917)
+        elseif lvl < 875 then return "Area2Quest", 2, "Factory Staff", Vector3.new(635, 73, 917)
+        elseif lvl < 900 then return "MarineQuest3", 1, "Marine Lieutenant", Vector3.new(-2440, 73, -3217)
+        elseif lvl < 950 then return "MarineQuest3", 2, "Marine Captain", Vector3.new(-2440, 73, -3217)
+        elseif lvl < 975 then return "ZombieQuest", 1, "Zombie", Vector3.new(-5494, 48, -794)
+        elseif lvl < 1000 then return "ZombieQuest", 2, "Vampire", Vector3.new(-5494, 48, -794)
+        elseif lvl < 1050 then return "SnowMountainQuest", 1, "Snow Trooper", Vector3.new(607, 401, -5370)
+        elseif lvl < 1100 then return "SnowMountainQuest", 2, "Winter Warrior", Vector3.new(607, 401, -5370)
+        elseif lvl < 1125 then return "IceSideQuest", 1, "Lab Subordinate", Vector3.new(-6061, 15, -4902)
+        elseif lvl < 1175 then return "IceSideQuest", 2, "Horned Warrior", Vector3.new(-6061, 15, -4902)
+        elseif lvl < 1200 then return "FireSideQuest", 1, "Magma Ninja", Vector3.new(-5429, 15, -5297)
+        elseif lvl < 1250 then return "FireSideQuest", 2, "Lava Pirate", Vector3.new(-5429, 15, -5297)
+        elseif lvl < 1275 then return "ShipQuest1", 1, "Ship Deckhand", Vector3.new(1040, 125, 32911)
+        elseif lvl < 1300 then return "ShipQuest1", 2, "Ship Engineer", Vector3.new(1040, 125, 32911)
+        elseif lvl < 1325 then return "ShipQuest2", 1, "Ship Steward", Vector3.new(971, 125, 33245)
+        elseif lvl < 1350 then return "ShipQuest2", 2, "Ship Officer", Vector3.new(971, 125, 33245)
+        elseif lvl < 1375 then return "FrostQuest", 1, "Arctic Warrior", Vector3.new(5668, 28, -6484)
+        elseif lvl < 1425 then return "FrostQuest", 2, "Snow Lurker", Vector3.new(5668, 28, -6484)
+        elseif lvl < 1450 then return "ForgottenQuest", 1, "Sea Soldier", Vector3.new(-3054, 236, -10147)
+        else return "ForgottenQuest", 2, "Water Fighter", Vector3.new(-3054, 236, -10147) end
+
+    -- SEA 1
+    elseif SeaId == 2753915549 then
+        if lvl < 10 then return "BanditQuest1", 1, "Bandit", Vector3.new(1060, 16, 1547)
+        elseif lvl < 15 then return "JungleQuest", 1, "Monkey", Vector3.new(-1601, 36, 153)
+        elseif lvl < 30 then return "JungleQuest", 2, "Gorilla", Vector3.new(-1601, 36, 153)
+        elseif lvl < 40 then return "BuggyQuest1", 1, "Pirate", Vector3.new(-1140, 4, 3827)
+        elseif lvl < 60 then return "BuggyQuest1", 2, "Brute", Vector3.new(-1140, 4, 3827)
+        elseif lvl < 75 then return "DesertQuest", 1, "Desert Bandit", Vector3.new(896, 6, 4390)
+        elseif lvl < 90 then return "DesertQuest", 2, "Desert Officer", Vector3.new(896, 6, 4390)
+        elseif lvl < 100 then return "SnowQuest", 1, "Snow Bandit", Vector3.new(1386, 87, -1298)
+        elseif lvl < 120 then return "SnowQuest", 2, "Snowman", Vector3.new(1386, 87, -1298)
+        elseif lvl < 150 then return "MarineQuest2", 1, "Chief Petty Officer", Vector3.new(-5035, 28, 4324)
+        elseif lvl < 175 then return "SkyQuest", 1, "Sky Bandit", Vector3.new(-4842, 717, -2623)
+        elseif lvl < 190 then return "SkyQuest", 2, "Dark Master", Vector3.new(-4842, 717, -2623)
+        elseif lvl < 210 then return "PrisonerQuest", 1, "Prisoner", Vector3.new(5310, 0, 474)
+        elseif lvl < 250 then return "PrisonerQuest", 2, "Dangerous Prisoner", Vector3.new(5310, 0, 474)
+        elseif lvl < 275 then return "ColosseumQuest", 1, "Toga Warrior", Vector3.new(-1577, 7, -2984)
+        elseif lvl < 300 then return "ColosseumQuest", 2, "Gladiator", Vector3.new(-1577, 7, -2984)
+        elseif lvl < 325 then return "MagmaQuest", 1, "Military Soldier", Vector3.new(-5316, 12, 8517)
+        elseif lvl < 375 then return "MagmaQuest", 2, "Military Spy", Vector3.new(-5316, 12, 8517)
+        elseif lvl < 400 then return "FishmanQuest", 1, "Fishman Warrior", Vector3.new(61122, 18, 1569)
+        elseif lvl < 650 then return "FishmanQuest", 2, "Fishman Commando", Vector3.new(61122, 18, 1569)
+        else return "FountainQuest", 2, "Galley Captain", Vector3.new(5258, 38, 4050) end
+    end
+end
+
+---------------------------------------
+-- VÒNG LẶP CHÍNH
+---------------------------------------
+
+task.spawn(function()
+    while task.wait() do
+        if not _G.AutoFarm then continue end
+
+        local char = plr.Character
+        if not char or not char:FindFirstChild("HumanoidRootPart") then continue end
+        local hrp = char.HumanoidRootPart
+        local hum = char:FindFirstChildOfClass("Humanoid")
+
+        local qName, qID, targetName, islandPos = GetTarget()
+        if not qName then continue end
+if (hrp.Position - islandPos).Magnitude > 800 then
+            local highCFrame = CFrame.new(islandPos + Vector3.new(0, 300, 0))
+            local tw = SmoothFly(highCFrame)
+            repeat task.wait() until (hrp.Position - highCFrame.p).Magnitude < 40 or not _G.AutoFarm
+            if tw then tw:Cancel() end
+        end
+
+        -- 2. NHẬN QUEST
+        if not plr.PlayerGui.Main.Quest.Visible then
+            hrp.CFrame = CFrame.new(islandPos)
+            task.wait(0.5)
+            ReplicatedStorage.Remotes.CommF_:InvokeServer("StartQuest", qName, qID)
+        end
+
+        -- 3. TÌM VÀ GOM QUÁI
+        local targetMob = nil
+        for _, m in pairs(Workspace.Enemies:GetChildren()) do
+            if m.Name == targetName and m:FindFirstChild("Humanoid") and m.Humanoid.Health > 0 then
+                targetMob = m
+                break
+            end
+        end
+
+        if targetMob and targetMob:FindFirstChild("HumanoidRootPart") then
+            -- Trang bị vũ khí
+            if not char:FindFirstChildOfClass("Tool") then
+                for _, t in pairs(plr.Backpack:GetChildren()) do
+                    if t:IsA("Tool") then hum:EquipTool(t) break end
+                end
+            end
+            
+            -- Bật Haki
+            if not char:FindFirstChild("HasBuso") then
+                ReplicatedStorage.Remotes.CommF_:InvokeServer("Buso")
+            end
+            
+            -- FARM + GOM
+            repeat
+                if not _G.AutoFarm or not targetMob.Parent or targetMob.Humanoid.Health <= 0 then break end
+                
+                BringMob(targetName, targetMob.HumanoidRootPart.CFrame)
+                hrp.CFrame = targetMob.HumanoidRootPart.CFrame * CFrame.new(0, _G.OrbitHeight, 0)
+                
+                VirtualUser:CaptureController()
+                VirtualUser:ClickButton1(Vector2.new(850, 520))
+                task.wait()
+            until not targetMob:FindFirstChild("Humanoid") or targetMob.Humanoid.Health <= 0
+        else
+            hrp.CFrame = CFrame.new(islandPos + Vector3.new(0, 40, 0))
+            task.wait(0.5)
+        end
+    end
+end)
+local function ClearESP(tag)
+    for _, v in pairs(Workspace:GetDescendants()) do if v.Name == tag then v:Destroy() end end
+    for _, p in pairs(Players:GetPlayers()) do 
+        if p.Character and p.Character:FindFirstChild("Head") and p.Character.Head:FindFirstChild(tag) then 
+            p.Character.Head[tag]:Destroy() 
+        end 
+    end
+end
+
+Tabs.PVP:Section({ Title = "Visuals (Minecraft Font)" })
+
+Tabs.PVP:Toggle({
+    Title = "Player ESP",
+    Default = false,
+    Callback = function(v) _G.ESPPlayer = v if not v then ClearESP("PlayerTag") end end
+})
+
+Tabs.PVP:Toggle({
+    Title = "Fruit ESP",
+    Default = false,
+    Callback = function(v) _G.ESPFruit = v if not v then ClearESP("FruitTag") end end
+})
+
+Tabs.PVP:Toggle({
+    Title = "Flower ESP",
+    Default = false,
+    Callback = function(v) _G.ESPFlower = v if not v then ClearESP("FlowerTag") end end
+})
+
+---------------------------------------------------------
+-- HÀM TẠO ESP PHONG CÁCH MINECRAFT
+---------------------------------------------------------
+local function CreateMinecraftESP(parent, text, tag)
+    if parent:FindFirstChild(tag) then return end
+    local bill = Instance.new("BillboardGui", parent)
+    bill.Name = tag
+    bill.AlwaysOnTop = true
+    bill.Size = UDim2.new(0, 150, 0, 30)
+    bill.MaxDistance = 5000
+    
+    local lbl = Instance.new("TextLabel", bill)
+    lbl.Text = text
+    lbl.Font = Enum.Font.Code -- Font giống Minecraft nhất trong Roblox
+    lbl.TextSize = 14 -- To vừa phải
+    lbl.TextColor3 = Color3.new(1, 1, 1) -- Màu trắng
+    lbl.TextStrokeTransparency = 0 -- Có viền đen cho dễ đọc
+    lbl.BackgroundTransparency = 1
+    lbl.Size = UDim2.new(1, 0, 1, 0)
+end
+
+-- VÒNG LẶP CẬP NHẬT ESP
+RunService.RenderStepped:Connect(function()
+    -- 1. Player ESP
+    if _G.ESPPlayer then
+        for _, p in pairs(Players:GetPlayers()) do
+            if p ~= plr and p.Character and p.Character:FindFirstChild("Head") then
+                local head = p.Character.Head
+                local dist = math.floor((plr.Character.Head.Position - head.Position).Magnitude/3)
+                CreateMinecraftESP(head, p.Name.." ["..dist.."m]", "PlayerTag")
+                if head:FindFirstChild("PlayerTag") then
+                    head.PlayerTag.TextLabel.Text = p.Name.." ["..dist.."m]"
+                end
+            end
+        end
+    end
+
+    -- 2. Fruit ESP
+    if _G.ESPFruit then
+        for _, v in pairs(Workspace:GetChildren()) do
+            if (v:IsA("Tool") or v:IsA("Model")) and string.find(v.Name, "Fruit") then
+                CreateMinecraftESP(v, "🍎 "..v.Name, "FruitTag")
+            end
+        end
+    end
+
+    -- 3. Flower ESP (Quét hoa 1, 2, 3 cho Quest V2)
+    if _G.ESPFlower then
+        for _, v in pairs(Workspace:GetChildren()) do
+            if v.Name == "Flower1" or v.Name == "Flower2" or v.Name == "Flower3" then
+                local flowerName = (v.Name == "Flower1" and "Red Flower") or (v.Name == "Flower2" and "Blue Flower") or "Yellow Flower"
+                CreateMinecraftESP(v, "🌸 "..flowerName, "FlowerTag")
+            end
+        end
+    end
+end)
+local function CreateMinecraftESP(parent, text, tag)
+    if parent:FindFirstChild(tag) then return end
+    local bill = Instance.new("BillboardGui", parent)
+    bill.Name = tag; bill.AlwaysOnTop = true; bill.Size = UDim2.new(0, 150, 0, 30); bill.MaxDistance = 5000
+    local lbl = Instance.new("TextLabel", bill)
+    lbl.Text = text; lbl.Font = Enum.Font.Code; lbl.TextSize = 14; lbl.TextColor3 = Color3.new(1, 1, 1)
+    lbl.TextStrokeTransparency = 0; lbl.BackgroundTransparency = 1; lbl.Size = UDim2.new(1, 0, 1, 0)
+end
+
+local function GetBestTarget()
+    local Closest = nil; local ShortestDistance = 800
+    for _, v in pairs(Players:GetPlayers()) do
+        if v ~= plr and v.Team ~= plr.Team and v.Character and v.Character:FindFirstChild("Humanoid") and v.Character.Humanoid.Health > 0 then
+            local Root = v.Character:FindFirstChild("HumanoidRootPart")
+            if Root then
+                local Mag = (plr.Character.HumanoidRootPart.Position - Root.Position).Magnitude
+                if Mag < ShortestDistance then ShortestDistance = Mag; Closest = v end
+            end
+        end
+    end
+    return Closest
+end
+_G.AutoHunt = false
+_G.SelectedPlayer = ""
+
+-- SERVICES
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local TweenService = game:GetService("TweenService")
+local plr = Players.LocalPlayer
+
+---------------------------------------------------------
+-- GIAO DIỆN PVP
+---------------------------------------------------------
+Tabs.PVP:Section({ Title = "Bounty Hunter" })
+
+local PlayerDropdown = Tabs.PVP:Dropdown({
+    Title = "Select a target ",
+    Values = (function() 
+        local t = {} 
+        for _, v in pairs(Players:GetPlayers()) do 
+            if v ~= plr then table.insert(t, v.Name) end 
+        end 
+        return t 
+    end)(),
+    Callback = function(v) _G.SelectedPlayer = v end
+})
+
+Tabs.PVP:Button({ Title = "Làm mới danh sách", Callback = function() 
+    local t = {} 
+    for _, v in pairs(Players:GetPlayers()) do 
+        if v ~= plr then table.insert(t, v.Name) end 
+    end
+    PlayerDropdown:SetValues(t)
+end})
+
+Tabs.PVP:Toggle({
+    Title = "Aotu Bounty",
+    Default = false,
+    Callback = function(v) _G.AutoHunt = v end
+})
+---------------------------------------------------------
+-- HỆ THỐNG BAY TỐI ƯU (TỪ FILE GỐC)
+---------------------------------------------------------
+local function Tween2(targetCFrame)
+    if not plr.Character or not plr.Character:FindFirstChild("HumanoidRootPart") then return end
+    local hrp = plr.Character.HumanoidRootPart
+    local dist = (hrp.Position - targetCFrame.p).Magnitude
+    -- Tốc độ chuẩn để không bị kick
+    TweenService:Create(hrp, TweenInfo.new(dist / 350, Enum.EasingStyle.Linear), {CFrame = targetCFrame}):Play()
+end
+
+-- BODYCLIP & NOCLIP: FIX LỖI ĐỨNG YÊN & CHỐNG NƯỚC
+RunService.Stepped:Connect(function()
+    if _G.AutoHunt and plr.Character then
+        pcall(function()
+            local hrp = plr.Character:FindFirstChild("HumanoidRootPart")
+            if hrp then
+                -- Giữ nhân vật lơ lửng không cho rơi xuống nước
+                if not hrp:FindFirstChild("BodyClip") then
+                    local bv = Instance.new("BodyVelocity")
+                    bv.Name = "BodyClip"
+                    bv.MaxForce = Vector3.new(1e6, 1e6, 1e6)
+                    bv.Velocity = Vector3.zero
+                    bv.Parent = hrp
+                end
+                -- Xuyên vật thể để bám sát địch
+                for _, v in pairs(plr.Character:GetDescendants()) do
+                    if v:IsA("BasePart") then v.CanCollide = false end
+                end
+            end
+        end)
+    else
+        -- Xóa bỏ khi tắt
+        pcall(function()
+            if plr.Character.HumanoidRootPart:FindFirstChild("BodyClip") then
+                plr.Character.HumanoidRootPart.BodyClip:Destroy()
+            end
+        end)
+    end
+end)
+
+---------------------------------------------------------
+-- VÒNG LẶP THEO DÕI MỤC TIÊU
+---------------------------------------------------------
+task.spawn(function()
+    while task.wait() do
+        if _G.AutoHunt and _G.SelectedPlayer ~= "" then
+            pcall(function()
+                local target = Players:FindFirstChild(_G.SelectedPlayer)
+                if target and target.Character and target.Character:FindFirstChild("HumanoidRootPart") then
+                    if target.Character.Humanoid.Health > 0 then
+                        local hrp = target.Character.HumanoidRootPart
+                        -- Áp sát đằng sau lưng mục tiêu (Cách 3 block, cao hơn 1 block)
+                        -- Cần CFrame hướng về phía địch để dùng chiêu trúng
+                        local targetPos = hrp.CFrame * CFrame.new(0, 1, 3)
+                        Tween2(targetPos)
+                    else
+                        _G.AutoHunt = false -- Tự tắt khi địch chết
+                    end
+                end
+            end)
+        end
+    end
+end)
+
+---------------------------------------------------------
+-- SILENT AIM (GHIM TÂM VÀO ĐỊCH ĐỂ BẠN TỰ ĐÁNH)
+---------------------------------------------------------
+local mt = getrawmetatable(game)
+setreadonly(mt, false)
+local old = mt.__index
+
+mt.__index = newcclosure(function(t, k)
+    if _G.AutoHunt and t == plr:GetMouse() and (k == "Hit" or k == "Target") then
+        local target = Players:FindFirstChild(_G.SelectedPlayer)
+        if target and target.Character and target.Character:FindFirstChild("HumanoidRootPart") then
+            return (k == "Hit" and target.Character.HumanoidRootPart.CFrame or target.Character.HumanoidRootPart)
+        end
+    end
+    return old(t, k)
+end)
+setreadonly(mt, true)
